@@ -25,8 +25,8 @@ it, as the charm simply applies a manifest via the Kubernetes API. You will need
 the speaker and controller images required by the upstream manifest. 
 
 The `metallb-release` config option controls which bundled manifest to deploy.
-The default is `v0.16.2`; `v0.13.10`, `v0.13.12`, `v0.14.9`, and `v0.15.3`
-are also bundled. For Kubernetes 1.36, use `v0.16.2`: upstream fixed
+The default is `v0.13.10`; `v0.13.12`, `v0.14.9`, `v0.15.3`, and `v0.16.2`
+are also bundled. v0.16.2 is opt-in: set `metallb-release=v0.16.2`. For Kubernetes 1.36, use `v0.16.2`: upstream fixed
 [CRD ASN validation for Kubernetes 1.36](https://github.com/metallb/metallb/pull/3035)
 in 0.16.0 and corrected the `BGPPeer.spec.localASN` schema in 0.16.1.
 Older bundled versions do not include these fixes and are not CK 1.36 choices.
@@ -46,7 +46,7 @@ This should be a comma-separated list of hyphenated IP address ranges or CIDRs.
 Review the upstream [release notes](https://github.com/metallb/metallb/blob/v0.16.2/website/content/release-notes/_index.md)
 before changing `metallb-release` or upgrading the charm. Back up the MetalLB
 custom resources and record existing LoadBalancer IPs. Existing explicitly set
-`metallb-release` values remain pinned; unset values follow the charm default.
+`metallb-release` values remain pinned; unset values follow the configuration default (`v0.13.10`), so opt in to `v0.16.2` explicitly.
 
 - The old `AddressPool` API stopped allocating addresses in upstream v0.14.2 and
   its CRD is no longer deployed from v0.14.3 on. The charm itself only ever

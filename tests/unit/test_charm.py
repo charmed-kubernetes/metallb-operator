@@ -74,34 +74,6 @@ def _applied_releases(lk_manifests_client):
     }
 
 
-def test_refresh_rolls_out_schema_default(harness, lk_manifests_client):
-    """A charm refresh must re-apply the manifests at the new schema default.
-
-    The default release is defined by `config.yaml` and `upstream/metallb-native/version`.
-    Simulate an installation pinned to the previous default, then refresh with the
-    release option unset so that the schema default applies.
-    """
-    previous_default = "v0.13.10"
-    new_default = yaml.safe_load(Path("config.yaml").read_text())["options"]["metallb-release"][
-        "default"
-    ]
-    assert new_default == Path("upstream/metallb-native/version").read_text().strip()
-    assert new_default != previous_default
-
-    harness.update_config({"metallb-release": previous_default})
-    harness.set_leader(True)
-    harness.begin()
-    harness.charm.on.install.emit()
-    assert _applied_releases(lk_manifests_client) == {f"metallb-{previous_default}"}
-
-    # Refreshing the charm clears the explicitly pinned release, so the schema
-    # default must take effect and be rolled out.
-    lk_manifests_client.reset_mock()
-    harness.update_config(unset=["metallb-release"])
-    harness.charm.on.upgrade_charm.emit()
-    assert _applied_releases(lk_manifests_client) == {f"metallb-{new_default}"}
-
-
 def _api_error(code):
     api_error = ApiError(response=mock.MagicMock())
     api_error.status.code = code
@@ -134,6 +106,8 @@ def test_legacy_address_pools_block_unsupported_release(
     lk_charm_client.list.return_value = [_legacy_pool()]
     _set_deployed_release(lk_charm_client, "v0.13.10")
 
+    # v0.13.10 is the default; the unsupported target must be selected explicitly.
+    harness.update_config({"metallb-release": "v0.16.2"})
     harness.set_leader(True)
     harness.begin()
     getattr(harness.charm.on, event).emit()
@@ -154,6 +128,7 @@ def test_legacy_address_pools_unblock_on_update_status(
     lk_charm_client.list.return_value = [_legacy_pool()]
     _set_deployed_release(lk_charm_client, "v0.13.10")
 
+    harness.update_config({"metallb-release": "v0.16.2"})
     harness.set_leader(True)
     harness.begin()
     harness.charm.on.upgrade_charm.emit()
@@ -178,6 +153,7 @@ def test_no_address_pools_never_blocks(harness, lk_manifests_client, lk_charm_cl
     """Users without AddressPool objects are not blocked and pay for no extra API calls."""
     lk_charm_client.list.return_value = []
 
+    harness.update_config({"metallb-release": "v0.16.2"})
     harness.set_leader(True)
     harness.begin()
     for event in (harness.charm.on.install, harness.charm.on.config_changed):
@@ -218,6 +194,7 @@ def test_legacy_address_pools_do_not_block_when_already_unsupported(
     lk_charm_client.list.return_value = [_legacy_pool()]
     _set_deployed_release(lk_charm_client, deployed)
 
+    harness.update_config({"metallb-release": "v0.16.2"})
     harness.set_leader(True)
     harness.begin()
     harness.charm.on.config_changed.emit()
@@ -230,6 +207,7 @@ def test_missing_legacy_crd_does_not_block(harness, lk_manifests_client, lk_char
     """An absent AddressPool CRD means there is nothing to migrate."""
     lk_charm_client.list.side_effect = _api_error(404)
 
+    harness.update_config({"metallb-release": "v0.16.2"})
     harness.set_leader(True)
     harness.begin()
     harness.charm.on.install.emit()
