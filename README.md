@@ -24,12 +24,23 @@ The `image-registry` config option sets the image registry used for any MetalLB 
 it, as the charm simply applies a manifest via the Kubernetes API. You will need to use a registry that contains 
 the speaker and controller images required by the upstream manifest. 
 
-The `metallb-release` config option controls what version of the manifest to deploy. Currently, this charm only supports
-deploying 1 manifest version, v0.13.10, but more are expected to be added in the future as the Metallb project 
-progresses
+The `metallb-release` config option controls what version of the manifest to deploy. It defaults to `v0.13.10`;
+`v0.13.12`, `v0.14.9`, `v0.15.3` and `v0.16.2` are also bundled.
+BGP on Kubernetes 1.36 requires `metallb-release=v0.16.2`: the `v0.13.10`-`v0.15.3` BGP CRDs use int32 ASN formats that
+Kubernetes 1.36 rejects ([metallb/metallb#3034](https://github.com/metallb/metallb/issues/3034)); `v0.16.2` removes `AddressPool`,
+so migrate `AddressPool` resources first.
 
 The `iprange` config option specifies IP ranges and CIDRs that load-balancer services will consume. 
 This should be a comma-separated list of hyphenated IP address ranges or CIDRs. 
+
+### Upgrading MetalLB
+
+Read the upstream [release notes](https://github.com/metallb/metallb/blob/v0.16.2/website/content/release-notes/_index.md)
+before changing `metallb-release`. The `v0.14.9` and later manifests drop the legacy `AddressPool` API, so recreate any
+`AddressPool` objects as `IPAddressPool` and `L2Advertisement` first; the pool created from `iprange` already uses them.
+The charm does not delete resources dropped from newer manifests, such as the `addresspools.metallb.io` CRD.
+In `v0.16.2` the speakers serve metrics over HTTPS on host port 9120 and health probes on host port 17472, and old and
+new speakers cannot gossip with each other, so L2 announcements may move until every speaker is updated.
 
 ## Switching from the old pod-spec metallb-controller and metallb-speaker charms to the new charm
 
