@@ -25,8 +25,10 @@ it, as the charm simply applies a manifest via the Kubernetes API. You will need
 the speaker and controller images required by the upstream manifest. 
 
 The `metallb-release` config option controls what version of the manifest to deploy. It defaults to `v0.13.10`;
-`v0.13.12`, `v0.14.9`, `v0.15.3` and `v0.16.2` are also bundled. On Kubernetes 1.36 use `v0.16.2`, the first bundled
-release whose BGP CRDs [validate ASNs on Kubernetes 1.36](https://github.com/metallb/metallb/pull/3035).
+`v0.13.12`, `v0.14.9`, `v0.15.3` and `v0.16.2` are also bundled.
+BGP on Kubernetes 1.36 requires `metallb-release=v0.16.2`: the `v0.13.10`-`v0.15.3` BGP CRDs use int32 ASN formats that
+Kubernetes 1.36 rejects ([metallb/metallb#3034](https://github.com/metallb/metallb/issues/3034)); `v0.16.2` removes `AddressPool`,
+so migrate `AddressPool` resources first.
 
 The `iprange` config option specifies IP ranges and CIDRs that load-balancer services will consume. 
 This should be a comma-separated list of hyphenated IP address ranges or CIDRs. 
